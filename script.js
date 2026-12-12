@@ -1138,6 +1138,7 @@ function focusNode(i, opts = {}){
 
 function goOverview(){
   camState.mode = "overview";
+  camState.freeFly = false;
   camState.target.copy(OVERVIEW_TARGET);
   camState.desiredPos.copy(OVERVIEW_CAM);
   PARAMS.autoOrbit = false;
@@ -1186,7 +1187,9 @@ window.addEventListener("keydown", (e) => {
     camState.desiredPos.z = Math.min(16, camState.desiredPos.z + 1.0);
     flashKey("k-down"); e.preventDefault();
   } else if (k === "Escape"){
-    if (camState.mode === "focused") goOverview();
+    // "Esc release" (HUD): leave free-fly first, then the focused node
+    if (camState.freeFly){ camState.freeFly = false; for (const key in keys) keys[key] = false; }
+    else if (camState.mode === "focused") goOverview();
     else panel.classList.add("hidden");
   }
   else if (k === "Enter" || k === " "){ openPanel(PRIMS[camState.focusIdx]); }
@@ -1194,6 +1197,8 @@ window.addEventListener("keydown", (e) => {
   if (["w","a","s","d","q","e"].includes(e.key.toLowerCase())) camState.freeFly = true;
 });
 window.addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = false; });
+// a key held while the window loses focus never sends keyup: clear them so the camera stops
+window.addEventListener("blur", () => { for (const key in keys) keys[key] = false; });
 
 function flashKey(cls){
   const el = document.querySelector("." + cls);
